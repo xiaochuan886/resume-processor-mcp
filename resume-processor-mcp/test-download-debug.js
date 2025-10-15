@@ -12,13 +12,24 @@ async function testDownload() {
     console.log('IMAP连接成功');
     
     // 打开文件夹
-    console.log('2. 打开INBOX文件夹...');
-    await processor.openImapFolder('INBOX');
+    const folder = process.env.SOURCE_FOLDER || 'INBOX';
+    console.log(`2. 打开文件夹: ${folder}...`);
+    await processor.openImapFolder(folder);
     console.log('文件夹打开成功');
     
     // 测试下载
     console.log('3. 测试下载PDF附件...');
-    const result = await processor.downloadPdfAttachmentFromImap('1721122248');
+    let uid = process.env.TEST_UID;
+    if (!uid) {
+      const uids = await processor.searchImapEmails(['ALL']);
+      if (!uids || uids.length === 0) {
+        throw new Error('当前文件夹没有可用邮件');
+      }
+      // 选择最新的一封（最大UID）
+      uid = String(Math.max(...uids));
+      console.log(`未提供TEST_UID，使用最新UID: ${uid}`);
+    }
+    const result = await processor.downloadPdfAttachmentFromImap(uid);
     console.log('下载结果:', JSON.stringify(result, null, 2));
     
     // 检查文件是否真的存在

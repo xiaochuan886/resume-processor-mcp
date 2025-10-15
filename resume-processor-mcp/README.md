@@ -317,3 +317,36 @@ npm run dev
 - 使用的邮箱系统类型
 - 具体的操作步骤
 - 系统环境信息
+
+---
+
+## 📬 IMAP源文件夹配置（重要）
+
+当邮件不在 `INBOX` 时（例如在 `未处理候选人`、`已处理候选人`），请通过环境变量 `SOURCE_FOLDER` 指定源文件夹，确保基于UID的下载与解析在正确的文件夹中进行。
+
+- 查看可用文件夹名称：
+  ```bash
+  node test-imap.js
+  ```
+  输出示例：
+  ```
+  INBOX
+  草稿箱
+  已发送
+  已删除
+  垃圾邮件
+  广告邮件
+  未处理候选人
+  已处理候选人
+  ```
+
+- 在 `.env` 或运行时设置：
+  ```bash
+  # .env 文件中
+  SOURCE_FOLDER=未处理候选人
+
+  # 或命令行运行时设置（PowerShell）
+  $env:SOURCE_FOLDER="未处理候选人"; node test-download-debug.js
+  ```
+
+说明：MCP工具处理器会在调用 `imap_get_email`、`imap_attachment_text_online`、`imap_attachment_download` 等功能之前，尝试打开 `SOURCE_FOLDER`（若未设置则回退到 `INBOX`）。
