@@ -147,6 +147,8 @@ class ResumeProcessor {
   async readLocalPdfText(uid, filename) {
     const fs = await import('fs');
     const path = await import('path');
+    const url = await import('url');
+    const moduleDir = path.dirname(url.fileURLToPath(import.meta.url));
     
     console.log(`[DEBUG] 开始读取本地PDF文件，UID: ${uid}, filename: ${filename}`);
     
@@ -156,8 +158,11 @@ class ResumeProcessor {
       const require = createRequire(import.meta.url);
       const pdfParse = require('pdf-parse');
       
-      // 获取下载路径
-      const downloadDir = process.env.PDF_DOWNLOAD_PATH || path.resolve('./downloads/pdfs');
+      // 获取下载路径（若为相对路径，则基于项目目录解析为绝对路径）
+      const pdfPathEnv = process.env.PDF_DOWNLOAD_PATH;
+      const downloadDir = pdfPathEnv
+        ? (path.isAbsolute(pdfPathEnv) ? pdfPathEnv : path.resolve(moduleDir, pdfPathEnv))
+        : path.resolve(moduleDir, './downloads/pdfs');
       
       // 生成文件路径（与下载时的命名规则一致）
       const safeFilename = filename.replace(/[^a-zA-Z0-9\u4e00-\u9fa5._-]/g, '_');
@@ -557,6 +562,8 @@ class ResumeProcessor {
   async downloadPdfAttachment(attachment, uid) {
     const fs = await import('fs');
     const path = await import('path');
+    const url = await import('url');
+    const moduleDir = path.dirname(url.fileURLToPath(import.meta.url));
     
     // 写入调试日志到文件
     const debugLog = `[${new Date().toISOString()}] downloadPdfAttachment called for UID: ${uid}, filename: ${attachment.filename}\n`;
@@ -566,8 +573,11 @@ class ResumeProcessor {
       // 忽略日志写入错误
     }
     
-    // 获取下载路径 - 使用绝对路径
-    const downloadDir = process.env.PDF_DOWNLOAD_PATH || path.resolve('./downloads/pdfs');
+    // 获取下载路径（若为相对路径，则基于项目目录解析为绝对路径）
+    const pdfPathEnv = process.env.PDF_DOWNLOAD_PATH;
+    const downloadDir = pdfPathEnv
+      ? (path.isAbsolute(pdfPathEnv) ? pdfPathEnv : path.resolve(moduleDir, pdfPathEnv))
+      : path.resolve(moduleDir, './downloads/pdfs');
     
     console.log(`[DEBUG] 准备下载PDF到目录: ${downloadDir}`);
     
@@ -739,73 +749,79 @@ class ResumeProcessor {
    */
   async processImapOrchestrate(folderName = null, targetFolder = null) {
     try {
-      // 使用环境变量配置的默认值
+      // 使用环境变量配置的默认值（优先环境变量）
       const sourceFolder = folderName || process.env.SOURCE_FOLDER || 'INBOX';
       const destFolder = targetFolder || process.env.TARGET_FOLDER || '已处理简历';
-      
-      console.log(`[IMAP] 开始流程编排: ${sourceFolder} -> ${destFolder}`);
-      
-      // 1. 连接IMAP
+      console.log(`[IMAP] 开始流程编排(单封): ${sourceFolder} -> ${destFolder}`);
+
+      // 1) 连接邮箱
       await this.connectImap();
-      
-      // 2. 打开文件夹
+
+      // 2) 打开 SOURCE_FOLDER
       await this.openImapFolder(sourceFolder);
-      
-      // 3. 搜索未读邮件
-      const emailIds = await this.searchImapEmails(['UNSEEN']);
-      console.log(`[IMAP] 在 ${sourceFolder} 中找到 ${emailIds.length} 封未读邮件`);
-      
-      const results = [];
-      
-      // 4. 处理每封邮件
-      for (const uid of emailIds) {
-        try {
-          // 提取简历信息
-          const extractResult = await this.extractResumeFromImap(uid);
-          
-          if (extractResult.success) {
-            // 移动到目标文件夹
-            try {
-              await this.moveImapEmail(uid, destFolder);
-              extractResult.moved = true;
-              extractResult.targetFolder = destFolder;
-            } catch (moveErr) {
-              console.error(`[IMAP] 邮件移动失败 (UID: ${uid}):`, moveErr);
-              extractResult.moved = false;
-            }
-          }
-          
-          results.push(extractResult);
-          
-        } catch (err) {
-          console.error(`[IMAP] 处理邮件失败 (UID: ${uid}):`, err);
-          results.push({
-            success: false,
-            emailId: uid,
-            error: 'PROCESSING_ERROR',
-            message: err.message
-          });
-        }
+
+      // 3) 搜索全部邮件并取首封（按UID升序）
+      const emailIds = await this.searchImapEmails(['ALL']);
+      console.log(`[IMAP] 在 ${sourceFolder} 中找到 ${emailIds.length} 封邮件`);
+      if (!emailIds || emailIds.length === 0) {
+        await this.disconnectImap();
+        return {
+          success: false,
+          error: 'NO_EMAIL',
+          message: `文件夹 ${sourceFolder} 中没有邮件`
+        };
       }
-      
-      // 5. 断开连接
+      const sortedIds = emailIds
+        .map(id => (typeof id === 'string' ? parseInt(id, 10) : id))
+        .filter(n => !isNaN(n))
+        .sort((a, b) => a - b);
+      const uid = sortedIds[0];
+
+      // 4) 获取完整邮件信息
+      const fullEmail = await this.getFullEmail(uid);
+      const hasAttachments = Array.isArray(fullEmail.attachments) && fullEmail.attachments.length > 0;
+
+      // 5) 若存在附件，则在线解析PDF全文
+      let pdfResult = null;
+      if (hasAttachments) {
+        const pdfExtract = await this.extractPdfTextFromImap(uid, null, 'online');
+        pdfResult = pdfExtract.success
+          ? pdfExtract.data
+          : { error: pdfExtract.error, message: pdfExtract.message };
+      }
+
+      // 6) 移动邮件到 TARGET_FOLDER
+      let moved = false;
+      let moveError = null;
+      try {
+        await this.moveImapEmail(uid, destFolder);
+        moved = true;
+      } catch (e) {
+        moveError = e.message || String(e);
+        console.error(`[IMAP] 邮件移动失败 (UID: ${uid}):`, e);
+      }
+
+      // 7) 断开连接
       await this.disconnectImap();
-      
+
+      // 8) 返回合并结果
       return {
         success: true,
-        processedCount: results.length,
-        successCount: results.filter(r => r.success).length,
-        results
+        uid,
+        sourceFolder,
+        targetFolder: destFolder,
+        moved,
+        moveError,
+        email: fullEmail,
+        pdf: pdfResult
       };
-      
     } catch (error) {
       console.error('[IMAP] 流程编排失败:', error);
-      await this.disconnectImap();
-      
+      try { await this.disconnectImap(); } catch {}
       return {
         success: false,
         error: 'ORCHESTRATE_ERROR',
-        message: error.message
+        message: error.message || String(error)
       };
     }
   }
