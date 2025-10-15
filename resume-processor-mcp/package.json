@@ -1,0 +1,45 @@
+{
+  "name": "resume-processor-mcp-server",
+  "version": "1.0.0",
+  "description": "简历处理自动化MCP服务器",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --inspect index.js",
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "install-deps": "npm install"
+  },
+  "keywords": [
+    "mcp",
+    "server",
+    "resume",
+    "automation",
+    "email",
+    "puppeteer"
+  ],
+  "author": "鲁班 - PromptX工具开发大师",
+  "license": "MIT",
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^0.5.0",
+    "cheerio": "^1.0.0-rc.12",
+    "dotenv": "^16.3.1",
+    "imap": "^0.8.19",
+    "mailparser": "^3.6.5",
+    "node-fetch": "^3.3.2",
+    "pdf-parse": "^1.1.1",
+    "pdf2pic": "^3.2.0",
+    "puppeteer": "^23.0.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/your-org/resume-processor-mcp-server"
+  },
+  "bugs": {
+    "url": "https://github.com/your-org/resume-processor-mcp-server/issues"
+  },
+  "homepage": "https://github.com/your-org/resume-processor-mcp-server#readme"
+}

@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "resume-processor": {
+      "command": "node",
+      "args": ["index.js"],
+      "cwd": "C:\\Users\\lujun\\ai-code\\resume-processor-mcp",
+      "env": {
+        "IMAP_HOST": "imap.qiye.163.com",
+        "IMAP_PORT": "993",
+        "IMAP_SECURE": "true",
+        "IMAP_USER": "your-email@company.com",
+        "IMAP_PASSWORD": "your-password",
+        "SMTP_HOST": "smtp.qiye.163.com",
+        "SMTP_PORT": "465",
+        "SMTP_SECURE": "true",
+        "SMTP_USER": "your-email@company.com",
+        "SMTP_PASSWORD": "your-password",
+        "SOURCE_FOLDER": "未处理候选人",
+        "TARGET_FOLDER": "已处理候选人",
+        "SEARCH_DAYS": "30",
+        "MAX_ATTACHMENTS": "10",
+        "DEBUG_MODE": "false",
+        "LOG_LEVEL": "info",
+        "PDF_DOWNLOAD_PATH": "./downloads/pdfs",
+        "PDF_PROCESSING_MODE": "online"
+      }
+    }
+  }
+}

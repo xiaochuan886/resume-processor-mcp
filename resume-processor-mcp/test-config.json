@@ -1,0 +1,47 @@
+{
+  "testConfig": {
+    "emailUrl": "https://mail.example.com",
+    "username": "test@example.com",
+    "password": "your-password-here",
+    "folderName": "收件箱",
+    "targetFolder": "已处理",
+    "headless": false
+  },
+  "testCases": [
+    {
+      "name": "基础连接测试",
+      "description": "测试MCP服务器是否正常启动并响应工具列表请求",
+      "expectedTools": [
+        "email_login",
+        "folder_navigate",
+        "resume_extract", 
+        "email_move",
+        "process_orchestrate"
+      ]
+    },
+    {
+      "name": "邮箱登录测试",
+      "description": "测试邮箱登录功能",
+      "tool": "email_login",
+      "parameters": {
+        "emailUrl": "https://mail.example.com",
+        "username": "test@example.com",
+        "password": "test-password",
+        "headless": false
+      }
+    },
+    {
+      "name": "完整流程测试",
+      "description": "测试完整的简历处理流程",
+      "tool": "process_orchestrate",
+      "parameters": {
+        "emailUrl": "https://mail.example.com",
+        "username": "test@example.com",
+        "password": "test-password",
+        "folderName": "收件箱",
+        "targetFolder": "已处理",
+        "headless": false
+      }
+    }
+  ]
+}
