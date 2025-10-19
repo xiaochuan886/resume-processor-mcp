@@ -2,11 +2,11 @@
 
 /**
  * Resume Processor MCP Server - 主入口文件
- * 
+ *
  * 这是一个专业的简历处理自动化MCP服务器
  * 提供邮箱登录、文件夹导航、简历提取、邮件管理等功能
- * 支持浏览器自动化和IMAP协议两种方式
- * 
+ * 专注于IMAP协议邮件处理和PDF简历解析
+ *
  * 作者: 鲁班 - PromptX工具开发大师
  * 版本: 2.0.0
  */
@@ -19,9 +19,7 @@ import {
   ListToolsRequestSchema,
   McpError,
 } from '@modelcontextprotocol/sdk/types.js';
-import puppeteer from 'puppeteer';
-import * as cheerio from 'cheerio';
-import fetch from 'node-fetch';
+import { TransportManager } from './transport-manager.js';
 import Imap from 'imap';
 import { simpleParser } from 'mailparser';
 import fs from 'fs';
@@ -34,13 +32,11 @@ dotenv.config();
 
 /**
  * 简历处理器类 - 核心业务逻辑
- * 支持浏览器自动化和IMAP协议两种方式
+ * 专注于IMAP邮件处理和PDF简历解析
  */
 class ResumeProcessor {
   constructor() {
-    // 浏览器自动化相关
-    this.browser = null;
-    this.page = null;
+    // 邮件处理相关
     this.sessionData = null;
     
     // 加载环境变量并添加调试信息
@@ -218,12 +214,15 @@ class ResumeProcessor {
    */
   async connectImap() {
     return new Promise((resolve, reject) => {
+      // 在每次连接时重新加载环境变量配置
+      this.reloadImapConfig();
+
       console.log('[DEBUG] connectImap - 检查配置:', {
         user: this.imapConfig.user ? '已设置' : '未设置',
         password: this.imapConfig.password ? '已设置' : '未设置',
         host: this.imapConfig.host
       });
-      
+
       if (!this.imapConfig.user || !this.imapConfig.password) {
         console.log('[DEBUG] connectImap - 配置检查失败');
         reject(new Error('IMAP配置不完整，请检查环境变量'));
@@ -231,19 +230,42 @@ class ResumeProcessor {
       }
 
       this.imap = new Imap(this.imapConfig);
-      
+
       this.imap.once('ready', () => {
         console.log('[IMAP] 连接成功');
         this.imapConnected = true;
         resolve(true);
       });
-      
+
       this.imap.once('error', (err) => {
         console.error('[IMAP] 连接错误:', err);
         reject(err);
       });
-      
+
       this.imap.connect();
+    });
+  }
+
+  /**
+   * 重新加载IMAP配置
+   */
+  reloadImapConfig() {
+    console.log('[DEBUG] 重新加载IMAP配置');
+
+    // 重新读取环境变量
+    this.imapConfig = {
+      user: process.env.IMAP_USER,
+      password: process.env.IMAP_PASSWORD,
+      host: process.env.IMAP_HOST || 'imaphz.qiye.163.com',
+      port: parseInt(process.env.IMAP_PORT) || 993,
+      tls: process.env.IMAP_SECURE !== 'false',
+      tlsOptions: { rejectUnauthorized: false }
+    };
+
+    console.log('[DEBUG] IMAP配置已重新加载:', {
+      user: this.imapConfig.user ? '已设置' : '未设置',
+      password: this.imapConfig.password ? '已设置' : '未设置',
+      host: this.imapConfig.host
     });
   }
 
@@ -790,28 +812,14 @@ class ResumeProcessor {
           : { error: pdfExtract.error, message: pdfExtract.message };
       }
 
-      // 6) 移动邮件到 TARGET_FOLDER
-      let moved = false;
-      let moveError = null;
-      try {
-        await this.moveImapEmail(uid, destFolder);
-        moved = true;
-      } catch (e) {
-        moveError = e.message || String(e);
-        console.error(`[IMAP] 邮件移动失败 (UID: ${uid}):`, e);
-      }
-
-      // 7) 断开连接
+      // 6) 断开连接
       await this.disconnectImap();
 
-      // 8) 返回合并结果
+      // 7) 返回合并结果
       return {
         success: true,
         uid,
         sourceFolder,
-        targetFolder: destFolder,
-        moved,
-        moveError,
         email: fullEmail,
         pdf: pdfResult
       };
@@ -904,15 +912,65 @@ class ResumeProcessor {
   }
 
   /**
+   * 动态更新环境变量配置
+   */
+  updateConfig(envOverrides) {
+    console.log('[ResumeProcessor] 更新配置:', Object.keys(envOverrides));
+
+    // 更新IMAP配置
+    if (envOverrides.IMAP_USER) {
+      this.imapConfig.user = envOverrides.IMAP_USER;
+      process.env.IMAP_USER = envOverrides.IMAP_USER;
+    }
+    if (envOverrides.IMAP_PASSWORD) {
+      this.imapConfig.password = envOverrides.IMAP_PASSWORD;
+      process.env.IMAP_PASSWORD = envOverrides.IMAP_PASSWORD;
+    }
+    if (envOverrides.IMAP_HOST) {
+      this.imapConfig.host = envOverrides.IMAP_HOST;
+      process.env.IMAP_HOST = envOverrides.IMAP_HOST;
+    }
+    if (envOverrides.IMAP_PORT) {
+      this.imapConfig.port = parseInt(envOverrides.IMAP_PORT);
+      process.env.IMAP_PORT = envOverrides.IMAP_PORT;
+    }
+    if (envOverrides.IMAP_SECURE) {
+      this.imapConfig.tls = envOverrides.IMAP_SECURE !== 'false';
+      process.env.IMAP_SECURE = envOverrides.IMAP_SECURE;
+    }
+
+    // 更新其他配置
+    if (envOverrides.SOURCE_FOLDER) {
+      process.env.SOURCE_FOLDER = envOverrides.SOURCE_FOLDER;
+    }
+    if (envOverrides.TARGET_FOLDER) {
+      process.env.TARGET_FOLDER = envOverrides.TARGET_FOLDER;
+    }
+    if (envOverrides.PDF_DOWNLOAD_PATH) {
+      process.env.PDF_DOWNLOAD_PATH = envOverrides.PDF_DOWNLOAD_PATH;
+    }
+    if (envOverrides.PDF_PROCESSING_MODE) {
+      process.env.PDF_PROCESSING_MODE = envOverrides.PDF_PROCESSING_MODE;
+    }
+
+    console.log('[ResumeProcessor] 配置更新完成');
+
+    // 如果当前有IMAP连接且更新了连接相关配置，需要重新连接
+    const reconnectNeeded = ['IMAP_USER', 'IMAP_PASSWORD', 'IMAP_HOST', 'IMAP_PORT', 'IMAP_SECURE']
+      .some(key => envOverrides[key]);
+
+    if (reconnectNeeded && this.imapConnected) {
+      console.log('[ResumeProcessor] 检测到IMAP配置变更，将重新连接');
+      this.disconnectImap();
+    }
+  }
+
+  /**
    * 清理资源
    */
   async cleanup() {
-    if (this.browser) {
-      await this.browser.close();
-      this.browser = null;
-      this.page = null;
-      this.sessionData = null;
-    }
+    // 清理会话数据
+    this.sessionData = null;
   }
 }
 
@@ -924,7 +982,7 @@ class ResumeProcessorServer {
     this.server = new Server(
       {
         name: 'resume-processor',
-        version: '1.0.0',
+        version: '2.0.0',
       },
       {
         capabilities: {
@@ -934,6 +992,8 @@ class ResumeProcessorServer {
     );
 
     this.processor = new ResumeProcessor();
+    this.transportManager = null;
+
     console.log('[DEBUG] MCP Server - ResumeProcessor实例创建完成');
     console.log('[DEBUG] MCP Server - IMAP配置详情:', {
       user: this.processor.imapConfig.user,
@@ -942,11 +1002,30 @@ class ResumeProcessorServer {
       userExists: !!this.processor.imapConfig.user,
       passwordExists: !!this.processor.imapConfig.password
     });
+
+    // 获取传输配置
+    this.transportConfig = {
+      TRANSPORT_MODE: process.env.TRANSPORT_MODE || 'stdio',
+      HTTP_PORT: parseInt(process.env.HTTP_PORT) || 3352,
+      HTTP_HOST: process.env.HTTP_HOST || 'localhost',
+      HTTP_TIMEOUT: parseInt(process.env.HTTP_TIMEOUT) || 5 * 60 * 1000,
+      CORS_ORIGIN: process.env.CORS_ORIGIN || '*',
+      SESSION_TIMEOUT: parseInt(process.env.SESSION_TIMEOUT) || 30 * 60 * 1000,
+      MAX_CONCURRENT_SESSIONS: parseInt(process.env.MAX_CONCURRENT_SESSIONS) || 100
+    };
+
+    console.log('[DEBUG] MCP Server - 传输配置:', this.transportConfig);
+
     this.setupToolHandlers();
-    
+
     // 优雅关闭处理
     process.on('SIGINT', async () => {
-      await this.processor.cleanup();
+      await this.shutdown();
+      process.exit(0);
+    });
+
+    process.on('SIGTERM', async () => {
+      await this.shutdown();
       process.exit(0);
     });
   }
@@ -1267,10 +1346,107 @@ class ResumeProcessorServer {
     });
   }
 
+  /**
+   * 启动服务器
+   */
   async run() {
-    const transport = new StdioServerTransport();
-    await this.server.connect(transport);
-    console.error('Resume Processor MCP Server 已启动');
+    try {
+      console.log('[Server] 启动 Resume Processor MCP Server v2.0.0');
+      console.log(`[Server] 传输模式: ${this.transportConfig.TRANSPORT_MODE}`);
+
+      // 创建传输管理器
+      this.transportManager = new TransportManager(this.server, this.transportConfig);
+
+      // 初始化传输层
+      await this.transportManager.initialize();
+
+      // 显示启动信息
+      const status = this.transportManager.getStatus();
+      console.log('[Server] 传输层状态:', JSON.stringify(status, null, 2));
+
+      // 显示连接信息
+      if (status.transports.http) {
+        console.log(`[Server] HTTP端点: http://${this.transportConfig.HTTP_HOST}:${this.transportConfig.HTTP_PORT}/mcp`);
+        console.log(`[Server] 健康检查: http://${this.transportConfig.HTTP_HOST}:${this.transportConfig.HTTP_PORT}/health`);
+        console.log(`[Server] 服务器信息: http://${this.transportConfig.HTTP_HOST}:${this.transportConfig.HTTP_PORT}/info`);
+      }
+
+      if (status.transports.stdio) {
+        console.log('[Server] stdio传输已连接');
+      }
+
+      console.log('[Server] Resume Processor MCP Server 启动成功！');
+
+      // 定期健康检查
+      this.startHealthCheck();
+
+    } catch (error) {
+      console.error('[Server] 启动失败:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 启动健康检查
+   */
+  startHealthCheck() {
+    setInterval(async () => {
+      try {
+        if (this.transportManager) {
+          const health = await this.transportManager.healthCheck();
+          if (health.status === 'degraded') {
+            console.warn('[Health] 服务器状态降级:', health);
+          }
+        }
+      } catch (error) {
+        console.error('[Health] 健康检查失败:', error);
+      }
+    }, 60000); // 每分钟检查一次
+  }
+
+  /**
+   * 优雅关闭
+   */
+  async shutdown() {
+    console.log('[Server] 开始关闭服务器...');
+
+    try {
+      // 清理处理器资源
+      if (this.processor) {
+        await this.processor.cleanup();
+      }
+
+      // 关闭传输管理器
+      if (this.transportManager) {
+        await this.transportManager.shutdown();
+      }
+
+      console.log('[Server] 服务器已关闭');
+    } catch (error) {
+      console.error('[Server] 关闭过程中发生错误:', error);
+    }
+  }
+
+  /**
+   * 获取服务器状态
+   */
+  async getStatus() {
+    const status = {
+      name: 'resume-processor',
+      version: '2.0.0',
+      uptime: process.uptime(),
+      memoryUsage: process.memoryUsage(),
+      processor: {
+        imapConnected: this.processor.imapConnected
+      }
+    };
+
+    if (this.transportManager) {
+      status.transport = this.transportManager.getStatus();
+      status.stats = this.transportManager.getStats();
+    }
+
+    return status;
   }
 }
 

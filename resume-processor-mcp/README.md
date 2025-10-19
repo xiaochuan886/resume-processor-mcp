@@ -1,16 +1,19 @@
 # Resume Processor MCP Server
 
-## 📋 项目简介
+[![MCP Protocol](https://img.shields.io/badge/MCP-Protocol-blue)](https://modelcontextprotocol.io)
+[![Node.js](https://img.shields.io/badge/Node.js-18+-green)](https://nodejs.org)
+[![License](https://img.shields.io/badge/License-MIT-yellow)](LICENSE)
 
-这是一个专业的简历处理自动化MCP服务器，用于自动化处理邮件中的简历信息。通过浏览器自动化技术，实现邮箱登录、文件夹导航、简历提取、邮件管理等功能，并可与钉钉多维表格无缝集成。
+一个专业的简历处理自动化MCP服务器，通过IMAP协议自动处理邮箱中的简历邮件和PDF附件，支持在线解析和本地下载两种模式。
 
 ## ✨ 核心功能
 
-- **🔐 邮箱登录** - 自动登录各种邮箱系统
-- **📁 文件夹导航** - 智能导航到指定邮件文件夹
-- **📄 简历提取** - 从邮件和PDF附件中提取简历信息
-- **📧 邮件管理** - 自动移动处理后的邮件
-- **🔄 流程编排** - 一键完成整个简历处理流程
+- 📧 **IMAP邮件处理** - 连接各种IMAP邮箱服务器
+- 📄 **PDF简历解析** - 在线或本地解析PDF附件内容
+- 📁 **文件夹管理** - 智能导航和管理邮箱文件夹
+- 🔄 **流程自动化** - 一键完成邮件获取→解析→归档流程
+- 🌐 **HTTP传输** - 支持HTTP和stdio双传输模式
+- 📊 **信息提取** - 自动提取姓名、联系方式、应聘岗位等关键信息
 
 ## 🚀 快速开始
 
@@ -21,107 +24,187 @@ cd resume-processor-mcp
 npm install
 ```
 
-### 2. 配置MCP客户端
+### 2. 环境配置
 
-#### Claude Desktop 配置
-
-在 `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS) 或 `%APPDATA%\Claude\claude_desktop_config.json` (Windows) 中添加：
-
-```json
-{
-  "mcpServers": {
-    "resume-processor": {
-      "command": "node",
-      "args": ["C:\\Users\\lujun\\ai-code\\resume-processor-mcp\\index.js"]
-    }
-  }
-}
-```
-
-#### 其他MCP客户端配置
-
-```json
-{
-  "mcpServers": {
-    "resume-processor": {
-      "command": "node",
-      "args": ["/path/to/resume-processor-mcp/index.js"],
-      "env": {}
-    }
-  }
-}
-```
-
-### 3. 启动服务器
+复制 `.env.example` 到 `.env` 并配置邮箱信息：
 
 ```bash
+cp .env.example .env
+```
+
+```env
+# IMAP邮箱配置
+IMAP_HOST=imap.qiye.163.com
+IMAP_PORT=993
+IMAP_SECURE=true
+IMAP_USER=xiaochuan@massifbio.cn
+IMAP_PASSWORD=your-password
+
+# 文件夹配置
+SOURCE_FOLDER=未处理候选人
+TARGET_FOLDER=已处理候选人
+
+# 下载配置
+PDF_DOWNLOAD_PATH=./downloads/pdfs
+PDF_PROCESSING_MODE=online
+
+# 服务器配置
+TRANSPORT_MODE=both
+HTTP_HOST=localhost
+HTTP_PORT=3352
+```
+
+### 3. MCP客户端配置
+
+#### 方式1: HTTP连接（推荐）
+
+```json
+{
+  "mcpServers": {
+    "resume-processor": {
+      "url": "http://localhost:3352/mcp",
+      "env": {
+        "IMAP_USER": "xiaochuan@massifbio.cn",
+        "IMAP_PASSWORD": "your-password",
+        "IMAP_HOST": "imap.qiye.163.com",
+        "SOURCE_FOLDER": "未处理候选人",
+        "TARGET_FOLDER": "已处理候选人"
+      }
+    }
+  }
+}
+```
+
+#### 方式2: stdio连接
+
+```json
+{
+  "mcpServers": {
+    "resume-processor": {
+      "command": "node",
+      "args": ["C:\\Users\\lujun\\ai-code\\resume-processor-mcp\\index.js"],
+      "env": {
+        "IMAP_USER": "xiaochuan@massifbio.cn",
+        "IMAP_PASSWORD": "your-password",
+        "IMAP_HOST": "imap.qiye.163.com"
+      }
+    }
+  }
+}
+```
+
+### 4. 启动服务器
+
+```bash
+# 启动服务器
+node index.js
+
+# 或使用npm scripts
 npm start
 ```
 
-## 🛠️ 使用方法
+服务器启动后会显示：
+```
+[Server] Resume Processor MCP Server v2.0.0 启动成功！
+[Server] HTTP端点: http://localhost:3352/mcp
+[Server] 健康检查: http://localhost:3352/health
+```
 
-### 完整流程处理（推荐）
+## 🛠️ 可用工具
 
-使用 `process_orchestrate` 工具一键完成整个处理流程：
+### 邮件管理工具
 
+#### 1. `imap_connect` - 连接邮箱
 ```json
 {
-  "tool": "process_orchestrate",
+  "tool": "imap_connect",
+  "parameters": {}
+}
+```
+
+#### 2. `imap_folders` - 获取文件夹列表
+```json
+{
+  "tool": "imap_folders",
+  "parameters": {}
+}
+```
+
+#### 3. `imap_search` - 搜索邮件
+```json
+{
+  "tool": "imap_search",
   "parameters": {
-    "emailUrl": "https://mail.example.com",
-    "username": "your-email@example.com",
-    "password": "your-password",
     "folderName": "未处理候选人",
-    "targetFolder": "已处理候选人",
-    "headless": true
+    "criteria": ["UNSEEN"]
   }
 }
 ```
 
-### 分步骤处理
-
-#### 1. 邮箱登录
+#### 4. `imap_get_email` - 获取完整邮件信息
 ```json
 {
-  "tool": "email_login",
+  "tool": "imap_get_email",
   "parameters": {
-    "emailUrl": "https://mail.example.com",
-    "username": "your-email@example.com",
-    "password": "your-password",
-    "headless": true
+    "uid": "123"
   }
 }
 ```
 
-#### 2. 文件夹导航
+#### 5. `imap_move` - 移动邮件
 ```json
 {
-  "tool": "folder_navigate",
+  "tool": "imap_move",
   "parameters": {
-    "sessionData": {...},
-    "folderName": "未处理候选人"
+    "uid": "123",
+    "targetFolder": "已处理候选人"
   }
 }
 ```
 
-#### 3. 简历提取
+### PDF处理工具
+
+#### 6. `imap_attachment_text_online` - 在线解析PDF
 ```json
 {
-  "tool": "resume_extract",
+  "tool": "imap_attachment_text_online",
   "parameters": {
-    "sessionData": {...},
-    "emailId": "email-123"
+    "uid": "123",
+    "filename": "简历.pdf"
   }
 }
 ```
 
-#### 4. 邮件移动
+#### 7. `imap_attachment_download` - 下载PDF到本地
 ```json
 {
-  "tool": "email_move",
+  "tool": "imap_attachment_download",
   "parameters": {
-    "sessionData": {...},
-    "emailId": "email-123",
+    "uid": "123",
+    "filename": "简历.pdf"
+  }
+}
+```
+
+#### 8. `imap_attachment_text_local` - 读取本地PDF
+```json
+{
+  "tool": "imap_attachment_text_local",
+  "parameters": {
+    "uid": "123",
+    "filename": "简历.pdf"
+  }
+}
+```
+
+### 流程编排工具
+
+#### 9. `imap_orchestrate` - 一键处理流程
+```json
+{
+  "tool": "imap_orchestrate",
+  "parameters": {
+    "folderName": "未处理候选人",
     "targetFolder": "已处理候选人"
   }
 }
@@ -129,145 +212,158 @@ npm start
 
 ## 📊 输出格式
 
-### 简历信息结构
+### 邮件信息
 ```json
 {
-  "success": true,
-  "resumeInfo": {
-    "name": "张三",
-    "position": "前端开发工程师",
-    "platform": "BOSS直聘",
-    "content": "完整简历文本...",
-    "contact": {
-      "phone": "13800138000",
-      "email": "zhangsan@example.com"
-    }
-  }
-}
-```
-
-### 流程编排输出
-```json
-{
-  "success": true,
-  "processedCount": 2,
-  "processedEmails": [
+  "uid": "123",
+  "subject": "简历投递 - 张三",
+  "from": "zhangsan@example.com",
+  "to": "hr@company.com",
+  "date": "2024-01-15T10:30:00Z",
+  "text": "邮件正文内容...",
+  "html": "<html>邮件HTML内容...</html>",
+  "attachments": [
     {
-      "email": {
-        "subject": "简历投递 - 张三",
-        "sender": "zhangsan@example.com",
-        "date": "2024-01-15",
-        "id": "email-123"
-      },
-      "resumeInfo": { ... }
+      "filename": "张三_前端开发_简历.pdf",
+      "contentType": "application/pdf",
+      "size": 245760
     }
   ]
 }
 ```
 
-## 🔗 与钉钉多维表格集成
+### PDF解析结果
+```json
+{
+  "success": true,
+  "data": {
+    "uid": "123",
+    "attachments": [
+      {
+        "filename": "张三_前端开发_简历.pdf",
+        "text": "张三\n前端开发工程师\n3年经验\n\n联系方式：\n电话：13800138000\n邮箱：zhangsan@example.com\n\n教育背景：\n...",
+        "processingMode": "online"
+      }
+    ]
+  }
+}
+```
 
-处理后的数据可以直接写入钉钉多维表格：
-
-```javascript
-// 使用钉钉MCP服务器
-const resumeData = await callTool('process_orchestrate', { ... });
-
-for (const item of resumeData.processedEmails) {
-  await callTool('dingtalk_table_insert', {
-    tableId: 'your-table-id',
-    data: {
-      '姓名': item.resumeInfo.name,
-      '应聘岗位': item.resumeInfo.position,
-      '招聘平台': item.resumeInfo.platform,
-      '联系电话': item.resumeInfo.contact.phone,
-      '邮箱': item.resumeInfo.contact.email,
-      '简历内容': item.resumeInfo.content
-    }
-  });
+### 流程编排结果
+```json
+{
+  "success": true,
+  "uid": "123",
+  "sourceFolder": "未处理候选人",
+  "targetFolder": "已处理候选人",
+  "moved": true,
+  "email": {
+    "uid": "123",
+    "subject": "简历投递 - 张三",
+    "from": "zhangsan@example.com",
+    "date": "2024-01-15T10:30:00Z",
+    "attachments": [...]
+  },
+  "pdf": {
+    "attachments": [
+      {
+        "filename": "张三_前端开发_简历.pdf",
+        "text": "完整的简历文本内容..."
+      }
+    ]
+  }
 }
 ```
 
 ## 🏗️ 技术架构
 
-- **浏览器自动化**: Puppeteer
-- **MCP协议**: @modelcontextprotocol/sdk
+- **MCP协议**: @modelcontextprotocol/sdk v1.20.0
+- **IMAP客户端**: node-imap
 - **PDF解析**: pdf-parse
-- **HTML解析**: cheerio
-- **网络请求**: node-fetch
+- **HTTP服务器**: Express.js
+- **传输层**: StreamableHTTPServerTransport + StdioServerTransport
 
-## ⚠️ 错误处理
+## 🔧 配置选项
 
-所有工具都包含完善的错误处理机制：
+### 环境变量说明
 
-- **LOGIN_FAILED**: 登录失败，检查用户名密码
-- **FOLDER_NOT_FOUND**: 文件夹不存在，确认文件夹名称
-- **EMAIL_NOT_FOUND**: 邮件不存在，确认邮件ID
-- **EXTRACTION_FAILED**: 简历提取失败，检查邮件格式
-- **MOVE_FAILED**: 邮件移动失败，检查权限设置
-- **ORCHESTRATION_FAILED**: 流程编排失败，检查整体配置
+| 变量名 | 必需 | 默认值 | 说明 |
+|--------|------|--------|------|
+| `IMAP_HOST` | ✅ | - | IMAP服务器地址 |
+| `IMAP_PORT` | ❌ | 993 | IMAP端口 |
+| `IMAP_SECURE` | ❌ | true | 是否使用SSL |
+| `IMAP_USER` | ✅ | - | 邮箱用户名 |
+| `IMAP_PASSWORD` | ✅ | - | 邮箱密码 |
+| `SOURCE_FOLDER` | ❌ | INBOX | 源文件夹 |
+| `TARGET_FOLDER` | ❌ | 已处理简历 | 目标文件夹 |
+| `PDF_DOWNLOAD_PATH` | ❌ | ./downloads/pdfs | PDF下载路径 |
+| `PDF_PROCESSING_MODE` | ❌ | online | 处理模式：online/download |
+| `TRANSPORT_MODE` | ❌ | stdio | 传输模式：stdio/http/both |
+| `HTTP_HOST` | ❌ | localhost | HTTP服务器地址 |
+| `HTTP_PORT` | ❌ | 3352 | HTTP服务器端口 |
 
-## 🔧 开发指南
+### 支持的邮箱系统
 
-### 故障排除
+- ✅ 网易企业邮箱
+- ✅ 腾讯企业邮箱
+- ✅ Gmail
+- ✅ Outlook
+- ✅ 任何标准IMAP邮箱系统
 
-如果遇到问题，请检查：
+## 🔍 故障排除
 
-1. IMAP 连接配置是否正确
-2. 邮箱账号权限是否足够
-3. 网络连接是否稳定
-4. 邮件格式是否符合预期
+### 常见问题
 
-### 添加新的简历格式支持
+#### 1. 连接失败
+```
+错误: IMAP连接超时
+解决: 检查IMAP_HOST、IMAP_PORT、IMAP_SECURE配置
+```
 
-1. 扩展 `parseResumeInfo` 方法
-2. 添加新的正则表达式匹配规则
-3. 更新输出数据结构
+#### 2. 登录失败
+```
+错误: 认证失败
+解决: 检查IMAP_USER和IMAP_PASSWORD是否正确
+```
 
-## 📝 测试指南
+#### 3. 文件夹不存在
+```
+错误: 邮箱文件夹不存在
+解决: 使用imap_folders工具查看可用文件夹列表
+```
 
-### 1. 基础连接测试
+#### 4. PDF解析失败
+```
+错误: 未找到PDF附件
+解决: 确认邮件中包含PDF附件，检查filename参数
+```
 
-启动服务器后，在MCP客户端中检查工具列表：
+### 调试模式
 
+启用详细日志：
 ```bash
-# 应该看到5个工具
-- email_login
-- folder_navigate  
-- resume_extract
-- email_move
-- process_orchestrate
+DEBUG=true node index.js
 ```
 
-### 2. 邮箱登录测试
-
-```json
-{
-  "tool": "email_login",
-  "parameters": {
-    "emailUrl": "https://your-email-system.com",
-    "username": "test@example.com",
-    "password": "test-password",
-    "headless": false
-  }
-}
+检查服务器状态：
+```bash
+curl http://localhost:3352/health
 ```
 
-### 3. 完整流程测试
+## 📝 更新日志
 
-```json
-{
-  "tool": "process_orchestrate",
-  "parameters": {
-    "emailUrl": "https://your-email-system.com",
-    "username": "test@example.com", 
-    "password": "test-password",
-    "folderName": "收件箱",
-    "targetFolder": "已处理",
-    "headless": false
-  }
-}
-```
+### v2.0.0 (2024-01-16)
+- ✨ 新增HTTP传输模式支持
+- ✨ 新增StreamableHTTPServerTransport
+- 🔧 优化IMAP连接稳定性
+- 🐛 修复SSE协议兼容性问题
+- 📚 完善文档和配置示例
+
+### v1.0.0 (2024-01-15)
+- 🎉 初始版本发布
+- ✨ 支持IMAP邮件处理
+- ✨ 支持PDF简历解析
+- ✨ 支持流程自动化
 
 ## 📄 许可证
 
@@ -279,74 +375,30 @@ MIT License
 
 ---
 
-## 🆘 故障排除
+## 🆘 支持
 
-### 常见问题
+如遇问题，请提供：
 
-1. **服务器启动失败**
-   - 检查Node.js版本 (需要 >= 18.0.0)
-   - 确认依赖安装完成: `npm install`
+1. **错误日志** - 服务器输出的完整错误信息
+2. **配置信息** - 环境变量配置（隐藏敏感信息）
+3. **邮箱系统** - 使用的邮箱类型（企业邮箱/Gmail等）
+4. **操作步骤** - 具体的工具调用参数
 
-2. **登录失败**
-   - 检查邮箱URL是否正确
-   - 确认用户名密码无误
-   - 尝试设置 `headless: false` 查看浏览器行为
-
-3. **简历提取不准确**
-   - 检查邮件格式是否支持
-   - 查看控制台日志了解解析过程
-   - 根据实际邮箱系统调整选择器
-
-4. **MCP连接问题**
-   - 确认配置文件路径正确
-   - 检查服务器是否正常启动
-   - 重启MCP客户端
-
-### 调试模式
-
-启用调试模式查看详细日志：
-
+**快速诊断命令：**
 ```bash
-npm run dev
+# 检查IMAP连接
+node -e "
+const Imap = require('imap');
+const config = {
+  user: process.env.IMAP_USER,
+  password: process.env.IMAP_PASSWORD,
+  host: process.env.IMAP_HOST,
+  port: 993,
+  tls: true
+};
+const client = new Imap(config);
+client.once('ready', () => console.log('IMAP连接成功'));
+client.once('error', (err) => console.error('IMAP连接失败:', err.message));
+client.connect();
+"
 ```
-
-### 联系支持
-
-如遇到问题，请提供：
-- 错误日志
-- 使用的邮箱系统类型
-- 具体的操作步骤
-- 系统环境信息
-
----
-
-## 📬 IMAP源文件夹配置（重要）
-
-当邮件不在 `INBOX` 时（例如在 `未处理候选人`、`已处理候选人`），请通过环境变量 `SOURCE_FOLDER` 指定源文件夹，确保基于UID的下载与解析在正确的文件夹中进行。
-
-- 查看可用文件夹名称：
-  ```bash
-  node test-imap.js
-  ```
-  输出示例：
-  ```
-  INBOX
-  草稿箱
-  已发送
-  已删除
-  垃圾邮件
-  广告邮件
-  未处理候选人
-  已处理候选人
-  ```
-
-- 在 `.env` 或运行时设置：
-  ```bash
-  # .env 文件中
-  SOURCE_FOLDER=未处理候选人
-
-  # 或命令行运行时设置（PowerShell）
-  $env:SOURCE_FOLDER="未处理候选人"; node test-download-debug.js
-  ```
-
-说明：MCP工具处理器会在调用 `imap_get_email`、`imap_attachment_text_online`、`imap_attachment_download` 等功能之前，尝试打开 `SOURCE_FOLDER`（若未设置则回退到 `INBOX`）。

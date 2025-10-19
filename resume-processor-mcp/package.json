@@ -1,14 +1,18 @@
 {
   "name": "resume-processor-mcp-server",
-  "version": "1.0.0",
-  "description": "简历处理自动化MCP服务器",
+  "version": "2.0.0",
+  "description": "专业的简历处理自动化MCP服务器，支持IMAP邮件处理和PDF简历解析",
   "main": "index.js",
   "type": "module",
   "scripts": {
     "start": "node index.js",
-    "dev": "node --inspect index.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
-    "install-deps": "npm install"
+    "dev": "DEBUG=true node --inspect index.js",
+    "health": "curl http://localhost:3352/health",
+    "logs": "tail -f debug.log",
+    "clean": "rm -f debug.log nul *.backup",
+    "sync-config": "node scripts/sync-client-config.js",
+    "sync-env": "node scripts/sync-client-config.js ~/.config/claude/claude_desktop_config.json",
+    "setup-env": "npm run sync-env && echo '环境变量同步完成'"
   },
   "keywords": [
     "mcp",
@@ -16,20 +20,23 @@
     "resume",
     "automation",
     "email",
-    "puppeteer"
+    "imap",
+    "pdf",
+    "parsing",
+    "http"
   ],
   "author": "鲁班 - PromptX工具开发大师",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^0.5.0",
-    "cheerio": "^1.0.0-rc.12",
+    "@modelcontextprotocol/sdk": "^1.20.0",
+    "cors": "^2.8.5",
     "dotenv": "^16.3.1",
+    "express": "^5.1.0",
     "imap": "^0.8.19",
     "mailparser": "^3.6.5",
     "node-fetch": "^3.3.2",
     "pdf-parse": "^1.1.1",
-    "pdf2pic": "^3.2.0",
-    "puppeteer": "^23.0.0"
+    "uuid": "^13.0.0"
   },
   "engines": {
     "node": ">=18.0.0"

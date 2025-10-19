@@ -1,0 +1,20 @@
+{
+  "permissions": {
+    "allow": [
+      "mcp__promptx__action",
+      "mcp__promptx__project",
+      "mcp__web-search-prime__webSearchPrime",
+      "WebFetch(domain:blog.fka.dev)",
+      "WebFetch(domain:www.alexanderlammers.net)",
+      "WebFetch(domain:github.com)",
+      "Bash(npm install:*)",
+      "Bash(set:*)",
+      "Bash(node:*)",
+      "Bash(curl:*)",
+      "Bash(powershell:*)",
+      "mcp__promptx__remember"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

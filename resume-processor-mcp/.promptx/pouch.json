@@ -1,0 +1,94 @@
+{
+  "currentState": "initial",
+  "stateHistory": [
+    {
+      "from": "initial",
+      "command": "discover",
+      "timestamp": "2025-10-16T02:05:37.595Z",
+      "args": []
+    },
+    {
+      "from": "initial",
+      "command": "toolx",
+      "timestamp": "2025-10-16T02:05:44.820Z",
+      "args": [
+        "@tool://resume-processor",
+        "manual"
+      ]
+    },
+    {
+      "from": "initial",
+      "command": "action",
+      "timestamp": "2025-10-16T02:15:44.869Z",
+      "args": [
+        "luban"
+      ]
+    },
+    {
+      "from": "initial",
+      "command": "project",
+      "timestamp": "2025-10-16T02:15:56.887Z",
+      "args": [
+        {
+          "workingDirectory": "C:\\Users\\lujun\\ai-code\\resume-processor-mcp",
+          "ideType": "cursor"
+        }
+      ]
+    },
+    {
+      "from": "initial",
+      "command": "remember",
+      "timestamp": "2025-10-16T04:43:07.599Z",
+      "args": [
+        {
+          "role": "luban",
+          "engrams": [
+            {
+              "content": "成功为resume-processor-mcp项目添加Streamable HTTP支持，包括HTTP服务器实现、会话管理、传输管理器等核心组件",
+              "schema": "Streamable HTTP MCP 传输管理器 会话服务器",
+              "strength": 0.9,
+              "type": "PATTERN"
+            },
+            {
+              "content": "升级MCP SDK到1.20.0版本，添加express、cors、uuid等HTTP相关依赖",
+              "schema": "MCP SDK升级 express依赖 HTTP传输",
+              "strength": 0.8,
+              "type": "LINK"
+            },
+            {
+              "content": "实现三种传输模式：stdio、http、both，通过TRANSPORT_MODE环境变量控制",
+              "schema": "传输模式 stdio http both 环境变量",
+              "strength": 0.8,
+              "type": "PATTERN"
+            },
+            {
+              "content": "创建SessionManager类管理HTTP客户端会话，支持会话创建、维护、超时清理等功能",
+              "schema": "SessionManager 会话管理 超时清理 UUID",
+              "strength": 0.85,
+              "type": "LINK"
+            },
+            {
+              "content": "实现HttpTransportServer类，支持POST/GET请求处理、CORS、JSON-RPC协议、SSE流式传输",
+              "schema": "HttpTransportServer JSON-RPC CORS SSE流式传输",
+              "strength": 0.9,
+              "type": "LINK"
+            },
+            {
+              "content": "通过TransportManager统一管理多种传输模式，支持状态监控、健康检查、错误处理",
+              "schema": "TransportManager 传输管理 状态监控 健康检查",
+              "strength": 0.85,
+              "type": "LINK"
+            },
+            {
+              "content": "完整测试验证Streamable HTTP功能，包括健康检查、服务器信息、会话管理、工具列表等核心功能",
+              "schema": "Streamable HTTP测试 健康检查 会话管理 工具列表",
+              "strength": 0.9,
+              "type": "ATOMIC"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "lastUpdated": "2025-10-16T04:43:07.650Z"
+}
