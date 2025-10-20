@@ -62,14 +62,7 @@ HTTP_PORT=3352
 {
   "mcpServers": {
     "resume-processor": {
-      "url": "http://localhost:3352/mcp",
-      "env": {
-        "IMAP_USER": "xiaochuan@massifbio.cn",
-        "IMAP_PASSWORD": "your-password",
-        "IMAP_HOST": "imap.qiye.163.com",
-        "SOURCE_FOLDER": "未处理候选人",
-        "TARGET_FOLDER": "已处理候选人"
-      }
+      "url": "http://localhost:3352/mcp"
     }
   }
 }
